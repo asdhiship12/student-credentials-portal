@@ -1,0 +1,484 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>استعلام بيانات الطالب</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@700&family=Cairo:wght@400;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-base: #0b0f17;
+      --bg-soft: #101622;
+      --surface-calm: #151d2b;
+      --blue-muted: #5b9bd5;
+      --blue-bright: #7cb4e8;
+      --blue-glow: rgba(91, 155, 213, 0.16);
+      --text-primary: #eef2f7;
+      --text-secondary: #9aa7b8;
+      --text-dim: #667385;
+      --ok-soft: #7ec8a3;
+      --err-soft: #e08e8e;
+    }
+
+    * {
+      box-sizing: border-box;
+      font-family: "Cairo", system-ui, sans-serif;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 32px 20px;
+      color: var(--text-primary);
+      background:
+        radial-gradient(circle at 50% 10%, rgba(91, 155, 213, 0.08), transparent 58%),
+        linear-gradient(180deg, var(--bg-base) 0%, var(--bg-soft) 100%);
+    }
+
+    .page {
+      width: 100%;
+      max-width: 430px;
+    }
+
+    .header {
+      text-align: center;
+      margin-bottom: 28px;
+    }
+
+    .kicker {
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--blue-muted);
+      letter-spacing: 0.3px;
+      margin-bottom: 8px;
+    }
+
+    h1 {
+      margin: 0;
+      font-family: "Amiri", "Cairo", serif;
+      font-size: 1.9rem;
+      font-weight: 700;
+      color: var(--text-primary);
+      line-height: 1.3;
+    }
+
+    .hint {
+      margin: 10px auto 0;
+      max-width: 350px;
+      font-size: 0.88rem;
+      color: var(--text-secondary);
+      line-height: 1.75;
+    }
+
+    .field {
+      margin-bottom: 20px;
+    }
+
+    label {
+      display: block;
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+      margin-bottom: 8px;
+    }
+
+    input {
+      width: 100%;
+      padding: 14px 16px;
+      border: none;
+      border-radius: 12px;
+      background: var(--surface-calm);
+      color: var(--text-primary);
+      font-size: 0.96rem;
+      outline: none;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
+      transition: background 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    input::placeholder {
+      color: var(--text-dim);
+      font-size: 0.85rem;
+    }
+
+    input:focus {
+      background: #1a2436;
+      box-shadow: 0 0 0 2px var(--blue-glow), 0 10px 26px rgba(0, 0, 0, 0.36);
+    }
+
+    .submit-btn {
+      width: 100%;
+      margin-top: 8px;
+      padding: 14px 18px;
+      border: none;
+      border-radius: 12px;
+      background: linear-gradient(180deg, #6ba8e0 0%, #4682b8 100%);
+      color: #090d14;
+      font-size: 0.96rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      box-shadow: 0 10px 24px rgba(70, 130, 184, 0.22);
+      transition: opacity 0.2s ease, transform 0.15s ease;
+    }
+
+    .submit-btn:hover:not(:disabled) {
+      opacity: 0.94;
+      transform: translateY(-1px);
+    }
+
+    .submit-btn:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    .spinner {
+      width: 16px;
+      height: 16px;
+      border: 2px solid rgba(9, 13, 20, 0.25);
+      border-top-color: #090d14;
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+      display: none;
+    }
+
+    .loading .spinner {
+      display: inline-block;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    .message {
+      margin-top: 18px;
+      padding: 13px 16px;
+      border-radius: 12px;
+      background: rgba(224, 142, 142, 0.09);
+      color: var(--err-soft);
+      font-size: 0.86rem;
+      line-height: 1.6;
+      display: none;
+    }
+
+    .message.show {
+      display: block;
+    }
+
+    .result {
+      margin-top: 26px;
+      padding: 22px 20px;
+      border-radius: 14px;
+      background: var(--surface-calm);
+      box-shadow: 0 14px 34px rgba(0, 0, 0, 0.36);
+      display: none;
+    }
+
+    .result.show {
+      display: block;
+    }
+
+    .result-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+
+    .student-name {
+      font-size: 0.98rem;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .status {
+      font-size: 0.76rem;
+      font-weight: 700;
+      color: var(--ok-soft);
+    }
+
+    .data-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 14px;
+      border-radius: 10px;
+      background: rgba(11, 15, 23, 0.58);
+      margin-bottom: 10px;
+    }
+
+    .data-item:last-child {
+      margin-bottom: 0;
+    }
+
+    .data-meta {
+      min-width: 0;
+      flex: 1;
+    }
+
+    .data-title {
+      display: block;
+      font-size: 0.74rem;
+      color: var(--text-dim);
+      margin-bottom: 2px;
+    }
+
+    .data-secret {
+      display: block;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: var(--blue-bright);
+      direction: ltr;
+      text-align: right;
+      word-break: break-all;
+    }
+
+    .data-secret.masked {
+      -webkit-text-security: disc;
+    }
+
+    .btns {
+      display: flex;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .soft-btn {
+      padding: 6px 11px;
+      border: none;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.05);
+      color: var(--text-secondary);
+      font-size: 0.76rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+
+    .soft-btn:hover {
+      background: var(--blue-glow);
+      color: var(--blue-bright);
+    }
+
+    .soft-btn.copied {
+      background: rgba(126, 200, 163, 0.15);
+      color: var(--ok-soft);
+    }
+
+    .foot {
+      margin-top: 24px;
+      text-align: center;
+      font-size: 0.76rem;
+      color: var(--text-dim);
+    }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <header class="header">
+      <div class="kicker">المنصة التعليمية</div>
+      <h1>بيانات الدخول</h1>
+      <p class="hint">اكتبي الاسم الكامل والكود السري لعرض بيانات حسابك ونسخها بسهولة.</p>
+    </header>
+
+    <form id="lookupForm" novalidate>
+      <div class="field">
+        <label for="nameInput">الاسم الكامل</label>
+        <input
+          id="nameInput"
+          type="text"
+          autocomplete="name"
+          placeholder="مثال: احمد محمود حسن علي"
+          required
+        />
+      </div>
+
+      <div class="field">
+        <label for="codeInput">الكود السري</label>
+        <input
+          id="codeInput"
+          type="text"
+          inputmode="numeric"
+          autocomplete="off"
+          placeholder="مثال: 1001"
+          required
+        />
+      </div>
+
+      <button class="submit-btn" id="submitBtn" type="submit">
+        <span class="spinner"></span>
+        <span id="btnLabel">عرض البيانات</span>
+      </button>
+    </form>
+
+    <div class="message" id="msgBox" role="alert"></div>
+
+    <section class="result" id="resultBox" aria-live="polite">
+      <div class="result-head">
+        <span class="student-name" id="resName"></span>
+        <span class="status">تم التحقق</span>
+      </div>
+
+      <div class="data-item">
+        <div class="data-meta">
+          <span class="data-title">اسم المستخدم</span>
+          <span class="data-secret" id="resUser"></span>
+        </div>
+        <div class="btns">
+          <button class="soft-btn" type="button" onclick="copyText('resUser', this)">نسخ</button>
+        </div>
+      </div>
+
+      <div class="data-item">
+        <div class="data-meta">
+          <span class="data-title">كلمة المرور</span>
+          <span class="data-secret masked" id="resPass"></span>
+        </div>
+        <div class="btns">
+          <button class="soft-btn" type="button" id="togglePassBtn" onclick="togglePass()">إظهار</button>
+          <button class="soft-btn" type="button" onclick="copyText('resPass', this)">نسخ</button>
+        </div>
+      </div>
+    </section>
+
+    <p class="foot">تظهر بيانات الحساب المطابق فقط بعد التحقق من الكود السري.</p>
+  </div>
+
+  <script>
+    const API_URL = "https://script.google.com/macros/s/AKfycbzOfwnh_CFQ1tYifPf5V8k8cC_4HrHcBbdvbb3BF_iK-vDbUu29FXphGILJjlmIdACwYw/exec";
+
+    const form = document.getElementById("lookupForm");
+    const submitBtn = document.getElementById("submitBtn");
+    const btnLabel = document.getElementById("btnLabel");
+    const msgBox = document.getElementById("msgBox");
+    const resultBox = document.getElementById("resultBox");
+    const resPass = document.getElementById("resPass");
+    const togglePassBtn = document.getElementById("togglePassBtn");
+
+    function normalizeArabic(value) {
+      return (value || "")
+        .replace(/[\u064B-\u065F\u0670]/g, "")
+        .replace(/[أإآا]/g, "ا")
+        .replace(/[ىي]/g, "ي")
+        .replace(/[ةه]/g, "ه")
+        .replace(/\s+/g, " ")
+        .trim();
+    }
+
+    function showMsg(text) {
+      resultBox.classList.remove("show");
+      msgBox.textContent = text;
+      msgBox.classList.add("show");
+    }
+
+    function hideMsg() {
+      msgBox.classList.remove("show");
+      msgBox.textContent = "";
+    }
+
+    function resetPass() {
+      resPass.classList.add("masked");
+      togglePassBtn.textContent = "إظهار";
+    }
+
+    function togglePass() {
+      const hidden = resPass.classList.contains("masked");
+      if (hidden) {
+        resPass.classList.remove("masked");
+        togglePassBtn.textContent = "إخفاء";
+      } else {
+        resPass.classList.add("masked");
+        togglePassBtn.textContent = "إظهار";
+      }
+    }
+
+    function copyText(id, btn) {
+      const val = document.getElementById(id).textContent;
+      if (!val) return;
+
+      const done = () => {
+        const old = btn.textContent;
+        btn.textContent = "تم النسخ";
+        btn.classList.add("copied");
+        setTimeout(() => {
+          btn.textContent = old;
+          btn.classList.remove("copied");
+        }, 1500);
+      };
+
+      if (navigator.clipboard && window.isSecureContext) {
+        navigator.clipboard.writeText(val).then(done).catch(() => fallbackCopy(val, done));
+      } else {
+        fallbackCopy(val, done);
+      }
+    }
+
+    function fallbackCopy(val, cb) {
+      const ta = document.createElement("textarea");
+      ta.value = val;
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand("copy");
+      document.body.removeChild(ta);
+      cb();
+    }
+
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      hideMsg();
+      resetPass();
+
+      const rawName = document.getElementById("nameInput").value.trim();
+      const code = document.getElementById("codeInput").value.trim();
+
+      if (!rawName || !code) {
+        showMsg("يرجى إدخال الاسم الكامل والكود السري.");
+        return;
+      }
+
+      submitBtn.disabled = true;
+      submitBtn.classList.add("loading");
+      btnLabel.textContent = "جاري البحث...";
+
+      try {
+        const cleanName = normalizeArabic(rawName);
+        const url = `${API_URL}?name=${encodeURIComponent(cleanName)}&code=${encodeURIComponent(code)}`;
+        const response = await fetch(url, { method: "GET", mode: "cors" });
+
+        if (!response.ok) {
+          throw new Error("Response error");
+        }
+
+        const data = await response.json();
+
+        if (data.found) {
+          document.getElementById("resName").textContent = data.name || rawName;
+          document.getElementById("resUser").textContent = data.username || "";
+          resPass.textContent = data.password || "";
+          resultBox.classList.add("show");
+        } else {
+          showMsg(data.message || "البيانات غير مطابقة، تأكد من الاسم الكامل والكود السري.");
+        }
+      } catch (err) {
+        showMsg("تعذر الاتصال بالخادم، تأكد من إعدادات النشر واتصال الإنترنت.");
+      } finally {
+        submitBtn.disabled = false;
+        submitBtn.classList.remove("loading");
+        btnLabel.textContent = "عرض البيانات";
+      }
+    });
+  </script>
+</body>
+</html>
